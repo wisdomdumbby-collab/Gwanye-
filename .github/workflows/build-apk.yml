@@ -1,0 +1,52 @@
+
+name: Build GWANYE Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract GWANYE project
+        run: unzip -q GWANYE-Android-Project.zip
+
+      - name: Install dependencies and prepare Android
+        working-directory: gwanye-android
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: gwanye-android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GWANYE-APK
+          path: gwanye-android/android/app/build/outputs/apk/debug/app-debug.apk
+          
